@@ -8,8 +8,15 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 *.json text eol=lf
+*.jsonc text eol=lf
 *.csv text eol=lf
-*.html text eol=lf
+*.editorconfig text eol=lf
 
+visualizations/*.html text eol=lf linguist-generated=true
+visualizations/*.pdf binary linguist-generated=true
+model/*.pkl binary linguist-generated=true
+
+*.html text eol=lf
 *.png binary
 *.pdf binary
+*.pkl binary

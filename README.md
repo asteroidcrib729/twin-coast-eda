@@ -1,128 +1,62 @@
-# Twin Coast EDA — Coastal Weather Comparison & Forecasting
+# Twin Coast EDA — Karachi vs. Mumbai Coastal Weather Analysis & Forecasting
 
-An end-to-end data engineering, exploratory climate analysis, and machine
-learning project comparing 4 years of hourly coastal weather (`2022-01-01`
-through `2025-12-31`, `70,128` observations) between **Karachi, Pakistan** and
-**Mumbai, India** using the **Open-Meteo Historical Weather API (ERA5)**.
+[![CI](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/ci.yml/badge.svg)](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/codeql.yml/badge.svg)](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/codeql.yml)
+[![Dependency Security](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/dependency-security.yml/badge.svg)](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/dependency-security.yml)
+[![Secret Scanning](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/secret-scanning.yml/badge.svg)](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/secret-scanning.yml)
+[![Code Scanning](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/code-scanning.yml/badge.svg)](https://github.com/asteroidcrib729/twin-coast-eda/actions/workflows/code-scanning.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 
-## Project Structure
+End-to-end climate data pipeline, exploratory analysis, and `+6h` temperature
+forecasting comparing **4 full years of hourly Open-Meteo ERA5 observations**
+(`2022-01-01` – `2025-12-31`, `70,128` rows) between **Karachi, Pakistan** and
+**Mumbai, India**.
 
-- `twin-coast-eda.ipynb` — Unified Jupyter Notebook covering:
-  1. **Environment Setup** — Dependencies, output directories (`dataset/`,
-     `model/`, `visualizations/`), and plotting configuration
-  2. **Data Acquisition (Open-Meteo ERA5 API)** — Fetching 4 years of hourly
-     weather observations (`35,064` rows/city; `RUN_FETCH = False` by default
-     to use cached CSVs)
-  3. **Data Cleaning & Integration** — Explicit ISO-8601 timestamp parsing,
-     numeric coercion, deduplication, forward-fill imputation, and exporting
-     `dataset/coastal_weather_cleaned.csv`
-  4. **Exploratory Data Analysis & Visualizations** — Multi-year summary
-     statistics and 6 climate charts exported to `visualizations/`
-  5. **Key Analytical Insights** — Early morning humidity, midday temperature
-     and pressure, and 4-year monsoon rainfall totals
-  6. **Predictive Modeling (+6h Temperature Forecasting)** — Causal lag,
-     rolling, and cyclical feature engineering (`21` predictors), chronological
-     `2022–2024` train / `2025` unseen test split, model benchmarking,
-     evaluation chart (`Model_Evaluation.png`), and saving
-     `model/coastal_weather_temp_forecaster.pkl`
-  7. **Trained Model Inference Demonstration** — Reloading the `.pkl` bundle,
-     running unseen 2025 seasonal spot-checks and custom observation inference,
-     and plotting a 7-day forecast trace (`Forecast_Demonstration.png`)
-- `dataset/`
-  - `karachi_raw.csv` — 4-year Open-Meteo hourly archive for Karachi
-    (`35,064` rows × `11` columns)
-  - `mumbai_raw.csv` — 4-year Open-Meteo hourly archive for Mumbai
-    (`35,064` rows × `11` columns)
-  - `coastal_weather_cleaned.csv` — Cleaned and combined multi-year dataset
-    (`70,128` rows × `11` columns, `0` missing values)
-- `model/`
-  - `coastal_weather_temp_forecaster.pkl` — Serialized `HistGradientBoosting`
-    +6-hour temperature forecaster bundle (`joblib`, `0.44 MB`) with feature
-    contract and verified 2025 holdout metrics
-- `visualizations/`
-  - `Temperature_Time_Series_Monthly.png`
-  - `Temperature_Time_Series_Hourly.png`
-  - `Temperature_Time_Series_Daily.png`
-  - `Temperature_Distribution.png`
-  - `Humidity_Distribution.png`
-  - `Wind_Pressure_Comparison.png`
-  - `Model_Evaluation.png`
-  - `Forecast_Demonstration.png`
-  - `WEATHER_COMPARISON_REPORT.html` — Self-contained HTML report exported from
-    the executed notebook
-  - `WEATHER_COMPARISON_REPORT.pdf` — Printable PDF version of the full report
-- `tests/`
-  - `test_project.py` — Automated `unittest` suite verifying configuration
-    files, notebook compilation/execution, dataset invariants, serialized model
-    inference, and visualization deliverables
-- `.github/workflows/ci.yml` — Continuous integration workflow running Ruff,
-  Pyrefly, and `unittest` on Python `3.14`
-- `.python-version`, `pyproject.toml`, `requirements.txt`, `pyrefly.toml` —
-  Global Python `3.14.7` and static-analysis configuration
-- `.vscode/settings.json`, `.vscode/extensions.json` — Pre-configured VS Code
-  workspace settings for system Python `3.14.7`, Jupyter, Ruff, and Pyrefly
+> **Full Exported Reports:**
+> [Download PDF Report](visualizations/WEATHER_COMPARISON_REPORT.pdf) ·
+> [View Self-Contained HTML Report](visualizations/WEATHER_COMPARISON_REPORT.html) ·
+> [Open Notebook](twin-coast-eda.ipynb)
 
-## Python & IDE Configuration
+## Key Coastal Findings
 
-This repository is configured to run directly on your **global Python
-`3.14.7`** interpreter (no `.venv` required):
+- **Stronger Seasonality in Karachi:** Monthly means swing from `~18°C` (Jan) to
+  `>31°C` (May–Jun), whereas Mumbai stays buffered within `~24–30°C`.
+- **Over 6× More Rainfall in Mumbai:** `9,891.2 mm` across `9,892` rain hours
+  vs. Karachi's `1,555.3 mm` across `2,473` rain hours (though Karachi had the
+  heavier single-hour spike at `43.2 mm/h` vs. `25.3 mm/h`).
+- **Windier, Higher-Variance Pressure in Karachi:** `15.45 km/h` mean wind
+  (`11.34 km/h` in Mumbai) and nearly double the barometric dispersion
+  (`std 6.75` vs. `3.79 mbar`).
+- **High-Accuracy `+6h` Forecast:** `HistGradientBoostingRegressor` achieves
+  **`MAE = 0.6516°C` / `R² = 0.9488`** on the completely unseen `2025`
+  chronological holdout (`17,508` rows), beating persistence (`3.1892°C`) by
+  nearly `5×`.
 
-- **`.python-version`**: Pins Python `3.14.7`.
-- **`pyproject.toml`**: Declares `requires-python = ">=3.14.7,<3.15"`, core
-  runtime dependencies, optional `[project.optional-dependencies].dev` typing
-  stubs, and `[tool.ruff]` lint rules.
-- **`requirements.txt`**: Freezes verified dependencies with flexible version
-  bounds (`>=installed,<next_major` for SemVer packages and `>=installed` for
-  CalVer stub packages).
-- **`pyrefly.toml`**: Configures `meta.pyrefly` across `**/*.py*` and
-  `**/*.ipynb` using the global Python `3.14.7` interpreter and
-  `site-packages`.
-- **`.vscode/settings.json` & `.vscode/extensions.json`**: Configures VS Code
-  to use the system Python `3.14.7` interpreter (`ms-python.python:system`),
-  bundled Pyrefly (`python.languageServer: "None"`,
-  `python.pyrefly.syncNotebooks: true`), Ruff, Jupyter kernel filtering, and
-  recommended extensions (`ms-python.python`, `ms-python.vscode-python-envs`,
-  `meta.pyrefly`, `ms-toolsai.jupyter`, `charliermarsh.ruff`,
-  `davidanson.vscode-markdownlint`).
+## Visual Highlights
 
-## First-Time Setup & Run Checklist
+### 7-Day Live Forecast Demonstration (June 1–7, 2025)
 
-1. **Verify Python `3.14.7` is active:**
+![7-Day +6h Temperature Forecast Demonstration](visualizations/Forecast_Demonstration.png)
 
-   ```bash
-   python --version
-   ```
+### Model Evaluation (2025 Unseen Chronological Holdout)
 
-2. **Install runtime and typing-stub dependencies:**
+![Model Evaluation: Actual vs. Predicted and Residuals](visualizations/Model_Evaluation.png)
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Multi-Year Monthly Temperature Trends (2022–2025)
 
-3. **Run static checks and automated tests:**
+![Monthly Mean Temperature Trends: Karachi vs. Mumbai](visualizations/Temperature_Time_Series_Monthly.png)
 
-   ```bash
-   ruff check .
-   pyrefly check
-   python -m unittest discover -s tests -v
-   ```
+Additional charts in `visualizations/`:
+[Hourly Diurnal Profile](visualizations/Temperature_Time_Series_Hourly.png) ·
+[Day-of-Year Climatology](visualizations/Temperature_Time_Series_Daily.png) ·
+[Temperature Distribution](visualizations/Temperature_Distribution.png) ·
+[Humidity Distribution](visualizations/Humidity_Distribution.png) ·
+[Wind & Pressure Comparison](visualizations/Wind_Pressure_Comparison.png)
 
-4. **Open and run the notebook:**
-   - In **VS Code**: Open `twin-coast-eda.ipynb`, select the **Python 3.14.7**
-     kernel, and click **Run All**.
-   - Or launch classic Jupyter Notebook from the terminal:
+## Verified Metrics Summary
 
-     ```bash
-     pip install notebook
-     jupyter notebook twin-coast-eda.ipynb
-     ```
-
-   - Set `RUN_FETCH = True` in cell 4 only if you want to re-fetch live data
-     from the Open-Meteo Historical Weather API instead of using `dataset/`.
-
-## Verified Deliverable Metrics Snapshot
-
-### 4-Year Climate Summary (`2022-01-01` to `2025-12-31`, `n = 70,128`)
+### 4-Year Climate Comparison (`2022-01-01` – `2025-12-31`, `n = 70,128`)
 
 | Metric | Karachi (`n = 35,064`) | Mumbai (`n = 35,064`) |
 | --- | :---: | :---: |
@@ -136,7 +70,7 @@ This repository is configured to run directly on your **global Python
 | Recorded Rain Hours | 2,473 | 9,892 |
 | Cumulative Rainfall (mm) | 1,555.3 | 9,891.2 |
 
-### +6-Hour Temperature Forecasting (`2025` Unseen Holdout, `n = 17,508`)
+### `+6h` Temperature Forecasting (`2025` Unseen Holdout, `n = 17,508`)
 
 | Model | MAE (°C) | RMSE (°C) | R² |
 | --- | :---: | :---: | :---: |
@@ -145,24 +79,88 @@ This repository is configured to run directly on your **global Python
 | Random Forest (`max_depth=14`) | 0.6877 | 0.9632 | 0.9422 |
 | **HistGradientBoosting** (Saved) | **0.6516** | **0.9064** | **0.9488** |
 
-Per-city 2025 holdout metrics for `model/coastal_weather_temp_forecaster.pkl`:
-Karachi `MAE = 0.6381°C` (`R² = 0.9619`) and Mumbai `MAE = 0.6651°C`
-(`R² = 0.9195`); serialized model reload parity `max_diff = 0.000000`.
+Per-city 2025 metrics for `model/coastal_weather_temp_forecaster.pkl`:
+Karachi `MAE = 0.6381°C` (`R² = 0.9619`) · Mumbai `MAE = 0.6651°C`
+(`R² = 0.9195`) · Serialized reload parity `max_diff = 0.000000`.
 
-## Troubleshooting
+## Quick Start
 
-- **Pyrefly reports missing site-packages on another machine:** Update
-  `python-interpreter-path` and `site-package-path` in `pyrefly.toml` (and
+```bash
+pip install -r requirements.txt
+ruff check .
+pyrefly check
+python -m unittest discover -s tests -v
+```
+
+Open [twin-coast-eda.ipynb](twin-coast-eda.ipynb) in VS Code or Jupyter and
+click **Run All**. `RUN_FETCH = False` reproduces every chart, metric, model
+artifact, and report deterministically from the cached CSVs in `dataset/`.
+
+<details>
+<summary><strong>Project Structure &amp; Deliverables</strong></summary>
+
+- `twin-coast-eda.ipynb` — End-to-end pipeline: Open-Meteo ERA5 ingestion,
+  cleaning, EDA, `+6h` forecasting model training, and Section 7 live inference
+  demonstration.
+- `dataset/` — `karachi_raw.csv` (`35,064 × 11`), `mumbai_raw.csv`
+  (`35,064 × 11`), and `coastal_weather_cleaned.csv` (`70,128 × 11`, `0` nulls).
+- `model/` — `coastal_weather_temp_forecaster.pkl` (`joblib`, `0.44 MB`,
+  `HistGradientBoostingRegressor` with feature contract & verified metrics).
+- `visualizations/` — 8 PNG charts plus `WEATHER_COMPARISON_REPORT.html` and
+  `WEATHER_COMPARISON_REPORT.pdf` (marked `linguist-generated` in
+  `.gitattributes`).
+- `tests/test_project.py` — Automated `unittest` checks covering configs,
+  notebook execution, dataset invariants, serialized model inference, and
+  visualizations/reports.
+- `.github/` — Dependabot config, PR/Issue templates, `CODEOWNERS`, and 5
+  workflows (`ci.yml`, `codeql.yml`, `dependency-security.yml`,
+  `secret-scanning.yml`, `code-scanning.yml`).
+
+</details>
+
+<details>
+<summary><strong>Python, VS Code &amp; Pyrefly Configuration</strong></summary>
+
+This workspace targets **global Python `3.14.7`** (no `.venv` required):
+
+- `.python-version` pins `3.14.7`.
+- `pyproject.toml` declares `requires-python = ">=3.14.7,<3.15"`, runtime
+  dependencies, optional `dev` typing stubs, and `[tool.ruff]` lint rules.
+- `requirements.txt` uses flexible SemVer/CalVer bounds matching the latest
+  verified releases.
+- `pyrefly.toml` checks `**/*.py*` and `**/*.ipynb` against the system
+  `3.14.7` interpreter and `site-packages`.
+- `.vscode/settings.json` & `.vscode/extensions.json` pre-configure system
+  Python, bundled Pyrefly (`syncNotebooks: true`), Ruff, Jupyter kernel
+  filtering, and recommended extensions.
+- `.editorconfig` and `.markdownlint-cli2.jsonc` keep formatting consistent.
+
+To run via standalone Jupyter instead of VS Code:
+
+```bash
+pip install notebook
+jupyter notebook twin-coast-eda.ipynb
+```
+
+**Troubleshooting:**
+
+- *Pyrefly cannot find site-packages on another machine:* Update
+  `python-interpreter-path` / `site-package-path` in `pyrefly.toml` and
   `python.defaultInterpreterPath` / `ruff.interpreter` in
-  `.vscode/settings.json`) to match your local Python `3.14.7` installation
-  path.
-- **Jupyter shows wrong or stale kernels in VS Code:** Confirm
-  `.vscode/settings.json` includes `"jupyter.excludeUserSitePackages": false`
-  and reload the VS Code window (`Developer: Reload Window`).
-- **Live Open-Meteo fetch times out or is offline:** Keep `RUN_FETCH = False`
-  to reproduce all data cleaning, EDA charts, model training, and reports
-  deterministically from `dataset/`.
+  `.vscode/settings.json` to your local Python `3.14.7` path.
+- *Stale Jupyter kernels in VS Code:* Confirm
+  `"jupyter.excludeUserSitePackages": false` is set and run
+  `Developer: Reload Window`.
+- *Open-Meteo timeout or offline run:* Keep `RUN_FETCH = False` to run from
+  cached CSVs in `dataset/`.
 
-## License
+</details>
 
-This project is licensed under the [MIT License](LICENSE).
+## Security, Contributing & License
+
+- **Security:** See [SECURITY.md](SECURITY.md) for vulnerability reporting and
+  automated controls (Dependabot, `pip-audit`, Dependency Review, Gitleaks,
+  CodeQL, and Bandit).
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md),
+  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [CHANGELOG.md](CHANGELOG.md).
+- **License:** [MIT License](LICENSE).

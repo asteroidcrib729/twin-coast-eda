@@ -17,17 +17,33 @@ class TestProjectDeliverables(unittest.TestCase):
 
     def test_required_config_and_repo_files_exist(self) -> None:
         required_files = [
+            ".editorconfig",
             ".python-version",
             "pyproject.toml",
             "requirements.txt",
             "pyrefly.toml",
             ".gitignore",
             ".gitattributes",
+            ".markdownlint-cli2.jsonc",
             "LICENSE",
             "README.md",
+            "SECURITY.md",
+            "CONTRIBUTING.md",
+            "CODE_OF_CONDUCT.md",
+            "CHANGELOG.md",
             ".vscode/settings.json",
             ".vscode/extensions.json",
+            ".github/CODEOWNERS",
+            ".github/PULL_REQUEST_TEMPLATE.md",
+            ".github/dependabot.yml",
+            ".github/ISSUE_TEMPLATE/bug_report.yml",
+            ".github/ISSUE_TEMPLATE/feature_request.yml",
+            ".github/ISSUE_TEMPLATE/config.yml",
             ".github/workflows/ci.yml",
+            ".github/workflows/codeql.yml",
+            ".github/workflows/dependency-security.yml",
+            ".github/workflows/secret-scanning.yml",
+            ".github/workflows/code-scanning.yml",
             "twin-coast-eda.ipynb",
             "model/coastal_weather_temp_forecaster.pkl",
         ]
@@ -39,6 +55,19 @@ class TestProjectDeliverables(unittest.TestCase):
         self.assertEqual((ROOT / ".python-version").read_text(encoding="utf-8").strip(), "3.14.7")
         license_first_line = (ROOT / "LICENSE").read_text(encoding="utf-8").splitlines()[0]
         self.assertEqual(license_first_line, "# MIT License")
+
+        gitattributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
+        self.assertIn("visualizations/*.html text eol=lf linguist-generated=true", gitattributes)
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for asset in (
+            "visualizations/Forecast_Demonstration.png",
+            "visualizations/Model_Evaluation.png",
+            "visualizations/Temperature_Time_Series_Monthly.png",
+            "visualizations/WEATHER_COMPARISON_REPORT.pdf",
+            "actions/workflows/ci.yml/badge.svg",
+        ):
+            self.assertIn(asset, readme, f"README missing expected reference: {asset}")
 
     def test_notebook_metadata_syntax_and_outputs(self) -> None:
         nb_path = ROOT / "twin-coast-eda.ipynb"

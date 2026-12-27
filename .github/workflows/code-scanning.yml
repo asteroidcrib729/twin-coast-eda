@@ -1,0 +1,47 @@
+name: Code Scanning
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "45 4 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  bandit:
+    name: Bandit SAST & Security Review
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install Bandit & SARIF formatter
+        run: |
+          python -m pip install --upgrade pip
+          pip install bandit bandit-sarif-formatter
+
+      - name: Extract notebook code for SAST scan
+        run: |
+          python -c "import json, pathlib; nb = json.loads(pathlib.Path('twin-coast-eda.ipynb').read_text(encoding='utf-8')); cells = [''.join(c['source']) for c in nb['cells'] if c['cell_type'] == 'code']; pathlib.Path('/tmp/notebook_scan.py').write_text('\n\n'.join(cells) + '\n', encoding='utf-8')"
+
+      - name: Run Bandit scan (SARIF)
+        run: |
+          bandit -r tests /tmp/notebook_scan.py -s B101 -ll -f sarif -o bandit-results.sarif
+
+      - name: Upload Bandit SARIF to GitHub Code Scanning
+        uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: bandit-results.sarif
+          category: bandit

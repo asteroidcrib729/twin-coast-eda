@@ -1,0 +1,15 @@
+{
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD024": {
+      "siblings_only": true
+    },
+    "MD033": {
+      "allowed_elements": ["details", "summary", "strong", "p", "img", "a", "br", "h1", "sub", "sup"]
+    },
+    "MD041": true
+  },
+  "globs": ["**/*.md"],
+  "ignores": [".local/**"]
+}
